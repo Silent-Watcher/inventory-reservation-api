@@ -9,6 +9,14 @@ export abstract class AbstractBaseEntity {
     @PrimaryKey({ type: new BigIntType('string'), autoincrement: true })
     id!: string;
 
+    @Property({
+        type: 'string',
+        columnType: 'uuid',
+        defaultRaw: 'uuidv7()',
+        unique: true
+    })
+    publicId!: Opt<string>;
+
     @Property({ onCreate: () => new Date(), type: Date, columnType: 'timestamptz(3)' })
     createdAt: Opt<Date> = new Date();
 

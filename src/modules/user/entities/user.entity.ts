@@ -4,8 +4,6 @@ import type { Opt } from '@mikro-orm/core';
 
 @Entity({ tableName: 'users' })
 export class User extends AbstractBaseEntity {
-    @Property({ columnType: 'uuid', type: 'string', defaultRaw: 'uuidv7()' })
-    publicId!: Opt<string>;
 
     @Property({
         type: 'bigint',

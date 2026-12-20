@@ -18,8 +18,6 @@ import type { Opt } from '@mikro-orm/core';
     expression: 'sellable_quantity >= 0'
 })
 export class Inventory extends AbstractBaseEntity {
-    @Property({ columnType: 'uuid', type: 'string', defaultRaw: 'uuidv7()' })
-    publicId!: Opt<string>;
 
     @ManyToOne(() => Warehouse, {
         fieldName: 'warehouse_id'
