@@ -15,6 +15,6 @@ export class ReservationsController {
         @Req() request: AuthenticatedRequest,
         @Body(new ZodValidationPipe(createReservationSchema)) createDto: CreateReservationDto
     ) {
-        return this.reservationsService.create()
+        return this.reservationsService.create(request.user, createDto);
     }
 }

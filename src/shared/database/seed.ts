@@ -19,10 +19,6 @@ export class DatabaseSeeder extends Seeder {
     async run(em: EntityManager): Promise<void> {
         const organizationId = '1001';
 
-        // -----------------------------------
-        // Users
-        // -----------------------------------
-
         const getOrCreateUser = async (token: string): Promise<User> => {
             const apiTokenHash = hashApiToken(token);
 
@@ -43,9 +39,6 @@ export class DatabaseSeeder extends Seeder {
         const user1 = await getOrCreateUser('dev-user-001-token');
         const user2 = await getOrCreateUser('dev-user-002-token');
 
-        // -----------------------------------
-        // Warehouses
-        // -----------------------------------
 
         const getOrCreateWarehouse = async (
             name: string
@@ -67,10 +60,6 @@ export class DatabaseSeeder extends Seeder {
 
         const centralWarehouse = await getOrCreateWarehouse('Central Warehouse');
         const westWarehouse = await getOrCreateWarehouse('West Warehouse');
-
-        // -----------------------------------
-        // Inventory
-        // -----------------------------------
 
         const getOrCreateInventory = async (
             warehouse: Warehouse,
@@ -116,10 +105,6 @@ export class DatabaseSeeder extends Seeder {
             37
         );
 
-        // -----------------------------------
-        // Reservations
-        // -----------------------------------
-
         const getOrCreateReservation = async (
             inventory: Inventory,
             user: User,
@@ -144,9 +129,7 @@ export class DatabaseSeeder extends Seeder {
 
         await getOrCreateReservation(centralKeyboard, user1, 4);
         await getOrCreateReservation(centralKeyboard, user2, 6);
-
         await getOrCreateReservation(centralMouse, user1, 5);
-
         await getOrCreateReservation(westKeyboard, user2, 3);
     }
 }
