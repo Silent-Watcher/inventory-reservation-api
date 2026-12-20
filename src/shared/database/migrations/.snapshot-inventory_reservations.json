@@ -197,7 +197,7 @@
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "inventory_warehouse_id_product_id_unique",
+          "keyName": "uq_inventory_warehouse_product",
           "primary": false,
           "unique": true
         }
@@ -209,14 +209,14 @@
           "definition": "check (id > 0)"
         },
         {
-          "name": "inventory_check",
-          "expression": "sellable_quantity >= 0",
-          "definition": "check (sellable_quantity >= 0)"
-        },
-        {
-          "name": "inventory_check",
+          "name": "chk_inventory_physical_quantity_non_negative",
           "expression": "physical_quantity >= 0",
           "definition": "check (physical_quantity >= 0)"
+        },
+        {
+          "name": "chk_inventory_sellable_quantity_non_negative",
+          "expression": "sellable_quantity >= 0",
+          "definition": "check (sellable_quantity >= 0)"
         }
       ],
       "triggers": [],
