@@ -18,9 +18,9 @@
         "test:debug": "vitest --inspect-brk --no-file-parallelism",
         "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
         "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
-        "migration:create": "mikro-orm migration:create",
-        "migration:up": "mikro-orm migration:up",
-        "migration:down": "mikro-orm migration:down",
+        "db:migration:create": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --import tsx --env-file=env/.env.development ./node_modules/@mikro-orm/cli/cli.js migration:create",
+        "db:migration:up": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --env-file=env/.env.development node_modules/@mikro-orm/cli/cli.js migration:up",
+        "db:migration:down": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --env-file=env/.env.development node_modules/@mikro-orm/cli/cli.js migration:down",
         "typecheck": "tsc --noEmit",
         "docker:dev": "docker compose --env-file docker/env/.env.docker.dev -f docker/compose.app.dev.yml up --build"
     },
@@ -40,6 +40,7 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@mikro-orm/cli": "^7.2.16",
         "@nestjs/cli": "^12.0.0",
         "@nestjs/mau": "^0.2.6",
         "@nestjs/schematics": "^12.0.0",
@@ -53,6 +54,7 @@
         "prettier": "^3.4.2",
         "source-map-support": "^0.5.21",
         "supertest": "^7.0.0",
+        "tsx": "^4.23.16",
         "typescript": "^6.0.2",
         "vite": "^8.0.0",
         "vitest": "^4.1.2"
