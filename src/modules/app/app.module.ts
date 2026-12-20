@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config"
 import { configModuleOptions } from '../../shared/config/index.config.js';
 import { DatabaseModule } from '../../shared/database/database.module.js';
 import { ReservationModule } from '../reservation/reservation.module.js';
+import { AuthenticationGuard } from '../../shared/guards/authentication.guard.js';
 
 
 @Module({
@@ -12,6 +13,11 @@ import { ReservationModule } from '../reservation/reservation.module.js';
         ReservationModule
     ],
     controllers: [],
-    providers: [],
+    providers: [
+        {
+            provide: 'APP_GUARD',
+            useClass: AuthenticationGuard
+        }
+    ],
 })
 export class AppModule { }
