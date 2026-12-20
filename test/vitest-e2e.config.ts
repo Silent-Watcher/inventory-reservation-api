@@ -9,5 +9,7 @@ export default defineConfig({
         environment: 'node',
         fileParallelism: false,
         globalSetup: fileURLToPath(new URL('./e2e.global-setup.ts', import.meta.url)),
+        hookTimeout: 120_000,
+        testTimeout: 30_000,
     },
 });

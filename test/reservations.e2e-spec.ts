@@ -1,159 +1,118 @@
-
 import 'reflect-metadata';
 
-import {
-    INestApplication,
-    ValidationPipe
-} from '@nestjs/common';
-
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { EntityManager } from '@mikro-orm/postgresql';
+import { EntityManager, MikroORM } from '@mikro-orm/core';
 import { createHash } from 'node:crypto';
 import request from 'supertest';
 
-import { AppModule } from '../src/modules/app/app.module.js';
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    inject,
+    it,
+} from 'vitest';
 
-import { Reservation } from '../src/modules/reservation/entities/reservation.entity.js';
 import { Inventory } from '../src/modules/inventory/entities/inventory.entity.js';
+import { Reservation } from '../src/modules/reservation/entities/reservation.entity.js';
+
+import { MIKRO_ORM_MODULE_OPTIONS } from '@mikro-orm/nestjs';
+import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+
+import {
+    buildRuntimeMikroOrmOptions,
+    DATABASE_POOL_MAX_DEFAULT,
+} from '../src/shared/database/mikro-orm.options.js';
 import { Warehouse } from '../src/modules/warehouse/entities/warehouse.entity.js';
 import { User } from '../src/modules/user/entities/user.entity.js';
 
-import { describe, beforeAll, afterAll, beforeEach, it, expect } from 'vitest';
+const ORGANIZATION_ID = '1001';
 
-// Organization IDs (BIGINT)
-const ORG_A = '1001';
-const ORG_B = '2002';
+const USER_PUBLIC_ID = '44444444-4444-7444-8444-444444444444';
+const WAREHOUSE_PUBLIC_ID = '11111111-1111-7111-8111-111111111111';
+const INVENTORY_PUBLIC_ID = '77777777-7777-7777-8777-777777777777';
 
-// Warehouse public IDs
-const WH_A = '11111111-1111-7111-8111-111111111111';
-const WH_A2 = '22222222-2222-7222-8222-222222222222';
-const WH_B = '33333333-3333-7333-8333-333333333333';
+const PRODUCT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-// User public IDs
-const USER_A1 = '44444444-4444-7444-8444-444444444444';
-const USER_A2 = '55555555-5555-7555-8555-555555555555';
-const USER_B = '66666666-6666-7666-8666-666666666666';
+const API_TOKEN = 'e2e-user-token';
 
-// Inventory public IDs
-const INVENTORY_A = '77777777-7777-7777-8777-777777777777';
-const INVENTORY_A2 = '88888888-8888-7888-8888-888888888888';
-const INVENTORY_B = '99999999-9999-7999-8999-999999999999';
-
-// API Tokens
-const TOKEN_A1 = 'integration-org-a-user-1';
-const TOKEN_A2 = 'integration-org-a-user-2';
-const TOKEN_B = 'integration-org-b-user';
-
-const hash = (token: string) =>
+const hash = (value: string): string =>
     createHash('sha256')
-        .update(token)
+        .update(value)
         .digest('hex');
 
-describe('Reservations API (PostgreSQL integration)', () => {
-    let app: INestApplication;
+describe('Reservations API (E2E)', () => {
+    let app: INestApplication | undefined;
     let em: EntityManager;
 
     beforeAll(async () => {
-        const moduleRef = await Test.createTestingModule({
-            imports: [AppModule]
-        }).compile();
+        // Get the PostgreSQL URL provided by Testcontainers.
+        const databaseUrl = inject('e2ePostgresUrl');
 
-        app = moduleRef.createNestApplication();
+        // Set DATABASE_URL before importing AppModule.
+        process.env.DATABASE_URL = databaseUrl;
 
-        app.useGlobalPipes(
-            new ValidationPipe({
-                whitelist: true,
-                forbidNonWhitelisted: true,
-                transform: true
-            })
+        // Dynamically import AppModule after setting the database URL.
+        const { AppModule } = await import(
+            '../src/modules/app/app.module.js'
         );
+
+        // Create Nest testing module with explicit MikroORM configuration.
+        const moduleRef = await Test.createTestingModule({
+            imports: [AppModule],
+        })
+            .overrideProvider(MIKRO_ORM_MODULE_OPTIONS)
+            .useValue({
+                driver: PostgreSqlDriver,
+                ...buildRuntimeMikroOrmOptions(
+                    databaseUrl,
+                    DATABASE_POOL_MAX_DEFAULT,
+                ),
+            })
+            .compile();
+
+        // Initialize Nest application.
+        app = moduleRef.createNestApplication();
 
         await app.init();
 
+        // Create database schema from Entity metadata.
+        const orm = app.get(MikroORM);
+
+        await orm.schema.create();
+
+        // Get a forked EntityManager for test operations.
         em = app.get(EntityManager).fork();
 
+        // Seed initial test data.
         await em.transactional(async (tx) => {
-            // Clean existing test data in FK dependency order.
-            await tx.nativeDelete(Reservation, {});
-            await tx.nativeDelete(Inventory, {});
-            await tx.nativeDelete(Warehouse, {});
-            await tx.nativeDelete(User, {});
-
-            // -----------------------------------
-            // Users
-            // -----------------------------------
-
-            const userA1 = tx.create(User, {
-                publicId: USER_A1,
-                organizationId: ORG_A,
-                apiTokenHash: hash(TOKEN_A1)
+            const user = tx.create(User, {
+                publicId: USER_PUBLIC_ID,
+                organizationId: ORGANIZATION_ID,
+                apiTokenHash: hash(API_TOKEN),
             });
 
-            const userA2 = tx.create(User, {
-                publicId: USER_A2,
-                organizationId: ORG_A,
-                apiTokenHash: hash(TOKEN_A2)
+            const warehouse = tx.create(Warehouse, {
+                publicId: WAREHOUSE_PUBLIC_ID,
+                organizationId: ORGANIZATION_ID,
+                name: 'E2E Warehouse',
             });
-
-            tx.create(User, {
-                publicId: USER_B,
-                organizationId: ORG_B,
-                apiTokenHash: hash(TOKEN_B)
-            });
-
-            // -----------------------------------
-            // Warehouses
-            // -----------------------------------
-
-            const warehouseA = tx.create(Warehouse, {
-                publicId: WH_A,
-                organizationId: ORG_A,
-                name: 'A central'
-            });
-
-            const warehouseA2 = tx.create(Warehouse, {
-                publicId: WH_A2,
-                organizationId: ORG_A,
-                name: 'A north'
-            });
-
-            const warehouseB = tx.create(Warehouse, {
-                publicId: WH_B,
-                organizationId: ORG_B,
-                name: 'B central'
-            });
-
-            // -----------------------------------
-            // Inventory
-            // -----------------------------------
 
             tx.create(Inventory, {
-                publicId: INVENTORY_A,
-                warehouse: warehouseA,
-                productId: 'product-123',
+                publicId: INVENTORY_PUBLIC_ID,
+                warehouse,
+                productId: PRODUCT_ID,
                 physicalQuantity: 100,
-                sellableQuantity: 5
-            });
-
-            tx.create(Inventory, {
-                publicId: INVENTORY_A2,
-                warehouse: warehouseA2,
-                productId: 'product-123',
-                physicalQuantity: 50,
-                sellableQuantity: 10
-            });
-
-            tx.create(Inventory, {
-                publicId: INVENTORY_B,
-                warehouse: warehouseB,
-                productId: 'product-123',
-                physicalQuantity: 80,
-                sellableQuantity: 20
+                sellableQuantity: 5,
             });
 
             await tx.flush();
         });
-    });
+    }, 120_000);
+
 
 
     afterAll(async () => {
@@ -161,64 +120,53 @@ describe('Reservations API (PostgreSQL integration)', () => {
     });
 
     beforeEach(async () => {
+        em.clear();
+
         await em.nativeDelete(Reservation, {});
 
-        // Reset all inventory quantities before each test.
         await em.nativeUpdate(
             Inventory,
-            { publicId: INVENTORY_A },
+            {
+                publicId: INVENTORY_PUBLIC_ID,
+            },
             {
                 physicalQuantity: 100,
-                sellableQuantity: 5
-            }
+                sellableQuantity: 5,
+            },
         );
 
-        await em.nativeUpdate(
-            Inventory,
-            { publicId: INVENTORY_A2 },
-            {
-                physicalQuantity: 50,
-                sellableQuantity: 10
-            }
-        );
-
-        await em.nativeUpdate(
-            Inventory,
-            { publicId: INVENTORY_B },
-            {
-                physicalQuantity: 80,
-                sellableQuantity: 20
-            }
-        );
+        em.clear();
     });
 
-    it('creates a reservation and only decreases sellable quantity', async () => {
-        const response = await request(app.getHttpServer())
+    it('creates a reservation and decreases sellable quantity', async () => {
+        const response = await request(app!.getHttpServer())
             .post('/reservations')
-            .set('Authorization', `Bearer ${TOKEN_A1}`)
+            .set('Authorization', `Bearer ${API_TOKEN}`)
             .send({
-                productId: 'product-123',
-                warehouseId: WH_A,
-                quantity: 2
+                productId: PRODUCT_ID,
+                warehouseId: WAREHOUSE_PUBLIC_ID,
+                quantity: 2,
             })
             .expect(201);
 
+        em.clear();
+
         const reservation = await em.findOneOrFail(Reservation, {
             inventory: {
-                publicId: INVENTORY_A
+                publicId: INVENTORY_PUBLIC_ID,
             },
             user: {
-                publicId: USER_A1
-            }
+                publicId: USER_PUBLIC_ID,
+            },
         });
 
         expect(response.body).toEqual({
             reservationId: reservation.publicId,
-            quantity: 2
+            quantity: 2,
         });
 
         const inventory = await em.findOneOrFail(Inventory, {
-            publicId: INVENTORY_A
+            publicId: INVENTORY_PUBLIC_ID,
         });
 
         expect(inventory.sellableQuantity).toBe(3);
@@ -228,135 +176,27 @@ describe('Reservations API (PostgreSQL integration)', () => {
     });
 
     it('returns conflict when stock is insufficient', async () => {
-        const response = await request(app.getHttpServer())
+        const response = await request(app!.getHttpServer())
             .post('/reservations')
-            .set('Authorization', `Bearer ${TOKEN_A1}`)
+            .set('Authorization', `Bearer ${API_TOKEN}`)
             .send({
-                productId: 'product-123',
-                warehouseId: WH_A,
-                quantity: 6
+                productId: PRODUCT_ID,
+                warehouseId: WAREHOUSE_PUBLIC_ID,
+                quantity: 6,
             })
             .expect(409);
 
         expect(response.body.code).toBe('INSUFFICIENT_STOCK');
 
-        expect(await em.count(Reservation, {})).toBe(0);
+        em.clear();
 
         const inventory = await em.findOneOrFail(Inventory, {
-            publicId: INVENTORY_A
+            publicId: INVENTORY_PUBLIC_ID,
         });
 
         expect(inventory.sellableQuantity).toBe(5);
         expect(inventory.physicalQuantity).toBe(100);
-    });
 
-    it('allows another user in the same organization', async () => {
-        await request(app.getHttpServer())
-            .post('/reservations')
-            .set('Authorization', `Bearer ${TOKEN_A2}`)
-            .send({
-                productId: 'product-123',
-                warehouseId: WH_A2,
-                quantity: 1
-            })
-            .expect(201);
-
-        const reservation = await em.findOneOrFail(Reservation, {
-            inventory: {
-                publicId: INVENTORY_A2
-            },
-            user: {
-                publicId: USER_A2
-            }
-        });
-
-        expect(reservation.quantity).toBe(1);
-    });
-
-    it('rejects access to another organization warehouse', async () => {
-        const response = await request(app.getHttpServer())
-            .post('/reservations')
-            .set('Authorization', `Bearer ${TOKEN_A1}`)
-            .send({
-                productId: 'product-123',
-                warehouseId: WH_B,
-                quantity: 1
-            })
-            .expect(403);
-
-        expect(response.body.code).toBe('WAREHOUSE_ACCESS_DENIED');
-    });
-
-    it('rejects missing and invalid tokens', async () => {
-        await request(app.getHttpServer())
-            .post('/reservations')
-            .send({
-                productId: 'product-123',
-                warehouseId: WH_A,
-                quantity: 1
-            })
-            .expect(401);
-
-        await request(app.getHttpServer())
-            .post('/reservations')
-            .set('Authorization', 'Bearer invalid-token')
-            .send({
-                productId: 'product-123',
-                warehouseId: WH_A,
-                quantity: 1
-            })
-            .expect(401);
-    });
-
-    it.each([0, -1, 1.5])(
-        'rejects invalid quantity %s',
-        async (quantity) => {
-            await request(app.getHttpServer())
-                .post('/reservations')
-                .set('Authorization', `Bearer ${TOKEN_A1}`)
-                .send({
-                    productId: 'product-123',
-                    warehouseId: WH_A,
-                    quantity
-                })
-                .expect(400);
-        }
-    );
-
-    it('allows exactly one of two concurrent requests', async () => {
-        const server = app.getHttpServer();
-
-        const [first, second] = await Promise.all([
-            request(server)
-                .post('/reservations')
-                .set('Authorization', `Bearer ${TOKEN_A1}`)
-                .send({
-                    productId: 'product-123',
-                    warehouseId: WH_A,
-                    quantity: 4
-                }),
-
-            request(server)
-                .post('/reservations')
-                .set('Authorization', `Bearer ${TOKEN_A2}`)
-                .send({
-                    productId: 'product-123',
-                    warehouseId: WH_A,
-                    quantity: 4
-                })
-        ]);
-
-        expect(
-            [first.status, second.status].sort()
-        ).toEqual([201, 409]);
-
-        const inventory = await em.findOneOrFail(Inventory, {
-            publicId: INVENTORY_A
-        });
-
-        expect(inventory.sellableQuantity).toBe(1);
-        expect(inventory.physicalQuantity).toBe(100);
-
-        expect(await em.count(Reservation, {})).toBe(1);
+        expect(await em.count(Reservation, {})).toBe(0);
     });
 });

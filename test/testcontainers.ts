@@ -14,9 +14,9 @@ export class TestPostgres {
         networkAlias?: string;
     }): Promise<string> {
         const image = options?.image ?? 'postgres:18.7-alpine';
-        const username = options?.username ?? 'neo_bank';
-        const password = options?.password ?? 'test-password';
-        const database = options?.database ?? 'neo_bank';
+        const username = options?.username ?? 'postgres';
+        const password = options?.password ?? 'local-docker-postgres';
+        const database = options?.database ?? 'inventory_reservations_test';
 
         let builder = new GenericContainer(image)
             .withEnvironment({
@@ -26,7 +26,9 @@ export class TestPostgres {
                 TZ: 'UTC',
             })
             .withExposedPorts(5432)
-            .withWaitStrategy(Wait.forLogMessage('database system is ready to accept connections', 2));
+            .withWaitStrategy(Wait.forLogMessage('database system is ready to accept connections', 2))
+            .withStartupTimeout(120_000);
+
         if (options?.network) {
             builder = builder
                 .withNetwork(options.network)

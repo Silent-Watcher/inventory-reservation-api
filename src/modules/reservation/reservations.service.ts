@@ -26,7 +26,7 @@ export class ReservationsService {
                 const warehouse = await transactionalEm.findOne(
                     Warehouse,
                     {
-                        id: input.warehouseId
+                        publicId: input.warehouseId
                     }
                 );
 
@@ -106,7 +106,7 @@ export class ReservationsService {
                 await transactionalEm.flush();
 
                 return {
-                    reservationId: reservation.id,
+                    reservationId: reservation.publicId,
                     quantity: reservation.quantity
                 };
             }

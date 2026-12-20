@@ -2,6 +2,10 @@ import type { IDatabaseDriver, Options } from '@mikro-orm/core';
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { Migrator } from '@mikro-orm/migrations';
 import { SeedManager } from '@mikro-orm/seeder';
+import { Reservation } from '../../modules/reservation/entities/reservation.entity.js';
+import { Inventory } from '../../modules/inventory/entities/inventory.entity.js';
+import { Warehouse } from '../../modules/warehouse/entities/warehouse.entity.js';
+import { User } from '../../modules/user/entities/user.entity.js';
 
 const DATABASE_POOL_CONNECT_TIMEOUT_MS = 5000;
 const DATABASE_STATEMENT_TIMEOUT_MS = 30_000;
@@ -45,8 +49,8 @@ export function buildMikroOrmOptions<D extends IDatabaseDriver = IDatabaseDriver
             defaultSeeder: 'DatabaseSeeder',
             emit: 'ts'
         },
-        entities: ['./dist/**/*.entity.js'],
-        entitiesTs: ['./src/**/*.entity.ts'],
+        entities: [User, Warehouse, Inventory, Reservation],
+        entitiesTs: [User, Warehouse, Inventory, Reservation],
         discovery: {
             warnWhenNoEntities: false,
         }
