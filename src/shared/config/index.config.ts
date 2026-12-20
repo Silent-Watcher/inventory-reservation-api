@@ -1,4 +1,4 @@
-import { ConfigModule, ConfigModuleOptions } from "@nestjs/config";
+import { ConfigModuleOptions } from "@nestjs/config";
 import serverConfig from "./server.config.js";
 import databaseConfig from "./database.config.js";
 
