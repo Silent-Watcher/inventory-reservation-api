@@ -1,10 +1,11 @@
 import { Entity, Property } from '@mikro-orm/decorators/legacy';
 import { AbstractBaseEntity } from '../../../shared/database/base.entity.js';
+import type { Opt } from '@mikro-orm/core';
 
 @Entity({ tableName: 'users' })
 export class User extends AbstractBaseEntity {
     @Property({ columnType: 'uuid', type: 'string', defaultRaw: 'uuidv7()' })
-    publicId!: string;
+    publicId!: Opt<string>;
 
     @Property({
         type: 'bigint',

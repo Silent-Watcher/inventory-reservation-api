@@ -1,6 +1,7 @@
 import type { IDatabaseDriver, Options } from '@mikro-orm/core';
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { Migrator } from '@mikro-orm/migrations';
+import { SeedManager } from '@mikro-orm/seeder';
 
 const DATABASE_POOL_CONNECT_TIMEOUT_MS = 5000;
 const DATABASE_STATEMENT_TIMEOUT_MS = 30_000;
@@ -26,16 +27,24 @@ export function buildMikroOrmOptions<D extends IDatabaseDriver = IDatabaseDriver
             idleTimeoutMillis: DATABASE_POOL_IDLE_TIMEOUT_MS,
             statement_timeout: statementTimeoutMs,
             keepAlive: true,
+
             keepAliveInitialDelayMillis: DATABASE_POOL_KEEP_ALIVE_INITIAL_DELAY_MS,
         },
         metadataProvider: ReflectMetadataProvider,
         forceUtcTimezone: true,
+
         clientUrl,
         migrations: {
             path: 'dist/shared/database/migrations',
             pathTs: 'src/shared/database/migrations',
         },
-        extensions: [Migrator],
+        extensions: [Migrator, SeedManager],
+        seeder: {
+            path: './dist/shared/database',
+            pathTs: './src/shared/database',
+            defaultSeeder: 'DatabaseSeeder',
+            emit: 'ts'
+        },
         entities: ['./dist/**/*.entity.js'],
         entitiesTs: ['./src/**/*.entity.ts'],
         discovery: {

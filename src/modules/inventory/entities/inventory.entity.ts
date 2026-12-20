@@ -1,6 +1,7 @@
 import { AbstractBaseEntity } from '../../../shared/database/base.entity.js';
 import { Check, Entity, ManyToOne, Property, Unique } from '@mikro-orm/decorators/legacy';
 import { Warehouse } from '../../warehouse/entities/warehouse.entity.js';
+import type { Opt } from '@mikro-orm/core';
 
 @Entity({ tableName: 'inventory' })
 @Unique({
@@ -18,7 +19,7 @@ import { Warehouse } from '../../warehouse/entities/warehouse.entity.js';
 })
 export class Inventory extends AbstractBaseEntity {
     @Property({ columnType: 'uuid', type: 'string', defaultRaw: 'uuidv7()' })
-    publicId!: string;
+    publicId!: Opt<string>;
 
     @ManyToOne(() => Warehouse, {
         fieldName: 'warehouse_id'

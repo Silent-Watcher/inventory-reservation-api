@@ -17,7 +17,7 @@
         "test:cov": "vitest run --coverage",
         "test:debug": "vitest --inspect-brk --no-file-parallelism",
         "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-        "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+        "db:seed": "MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --import tsx --env-file=env/.env.development ./node_modules/@mikro-orm/cli/cli.js seeder:run",
         "db:migration:create": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --import tsx --env-file=env/.env.development ./node_modules/@mikro-orm/cli/cli.js migration:create",
         "db:migration:up": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --env-file=env/.env.development node_modules/@mikro-orm/cli/cli.js migration:up",
         "db:migration:down": "pnpm build && MIKRO_ORM_CLI_CONFIG=./src/shared/database/mikro-orm.config.ts node --env-file=env/.env.development node_modules/@mikro-orm/cli/cli.js migration:down",
@@ -41,6 +41,7 @@
     },
     "devDependencies": {
         "@mikro-orm/cli": "^7.2.16",
+        "@mikro-orm/seeder": "^7.2.16",
         "@nestjs/cli": "^12.0.0",
         "@nestjs/mau": "^0.2.6",
         "@nestjs/schematics": "^12.0.0",
