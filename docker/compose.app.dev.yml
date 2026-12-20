@@ -1,0 +1,80 @@
+name: task-dev
+
+# Keep host-side json-file logs bounded: rotated per container instead of
+# growing without limit. Applies to every service in this file.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    env_file:
+      - ../env/.env.development
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in docker/env/.env.docker.dev}@postgres:5432/${POSTGRES_DB:-inventory_reservations}
+      LOG_PRETTY: "false"
+    volumes:
+      - ..:/app
+      - api_node_modules:/app/node_modules
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in docker/env/.env.docker.dev}
+      POSTGRES_DB: ${POSTGRES_DB:-inventory_reservations}
+      TZ: UTC
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        'python3 /pgadmin4/render_servers.py && exec /entrypoint.sh "$@"',
+        "--",
+      ]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?PGADMIN_DEFAULT_EMAIL is required in docker/env/.env.docker.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?PGADMIN_DEFAULT_PASSWORD is required in docker/env/.env.docker.dev}
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_SERVER_JSON_FILE: /tmp/servers.json
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in docker/env/.env.docker.dev}
+      POSTGRES_DB: ${POSTGRES_DB:-inventory_reservations}
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json.template:/pgadmin4/servers.json.template:ro
+      - ./pgadmin/render_servers.py:/pgadmin4/render_servers.py:ro
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+
+volumes:
+  postgres_dev_data:
+  api_node_modules:
+  pgadmin_data:

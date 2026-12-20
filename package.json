@@ -21,7 +21,8 @@
         "migration:create": "mikro-orm migration:create",
         "migration:up": "mikro-orm migration:up",
         "migration:down": "mikro-orm migration:down",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "docker:dev": "docker compose --env-file docker/env/.env.docker.dev -f docker/compose.app.dev.yml up --build"
     },
     "dependencies": {
         "@mikro-orm/core": "^7.2.16",

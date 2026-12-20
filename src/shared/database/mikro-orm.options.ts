@@ -36,6 +36,10 @@ export function buildMikroOrmOptions<D extends IDatabaseDriver = IDatabaseDriver
             pathTs: 'src/shared/database/migrations',
         },
         extensions: [Migrator],
+        entities: [],
+        discovery: {
+            warnWhenNoEntities: false,
+        }
     };
 }
 
