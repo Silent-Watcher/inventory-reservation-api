@@ -1,0 +1,23 @@
+import { Check, Entity, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import { BigIntType } from '@mikro-orm/core';
+import type { Opt } from '@mikro-orm/core';
+
+@Entity({ abstract: true })
+@Check({ name: 'base_entity_id_positive', expression: 'id > 0' })
+export abstract class BaseEntity {
+
+    @PrimaryKey({ type: new BigIntType('string'), autoincrement: true })
+    id!: string;
+
+    @Property({ onCreate: () => new Date(), columnType: 'timestamptz(3)' })
+    createdAt: Opt<Date> = new Date();
+
+    @Property({ onUpdate: () => new Date(), nullable: true, columnType: 'timestamptz(3)' })
+    updatedAt: Opt<Date> | null = null;
+
+    @Property({ version: true })
+    version: Opt<number> = 1;
+
+    @Property({ nullable: true, columnType: 'timestamptz(3)' })
+    deletedAt: Opt<Date> | null = null;
+}

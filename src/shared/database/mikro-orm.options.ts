@@ -1,6 +1,7 @@
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import type { IDatabaseDriver, Options } from '@mikro-orm/core';
 import { Migrator } from '@mikro-orm/migrations';
+import { User } from '../../modules/user/user.entity.js';
 
 const DATABASE_POOL_CONNECT_TIMEOUT_MS = 5000;
 const DATABASE_STATEMENT_TIMEOUT_MS = 30_000;
@@ -36,7 +37,7 @@ export function buildMikroOrmOptions<D extends IDatabaseDriver = IDatabaseDriver
             pathTs: 'src/shared/database/migrations',
         },
         extensions: [Migrator],
-        entities: [],
+        entities: [User],
         discovery: {
             warnWhenNoEntities: false,
         }
