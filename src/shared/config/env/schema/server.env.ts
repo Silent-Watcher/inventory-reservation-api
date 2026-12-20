@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import { AppEnv } from '../../../enums/app-env.enum.js';
-import { ConfigType } from '@nestjs/config';
-import serverConfig from '../../server.config.js';
 
 export const serverEnvSchema = z.object({
     APP_ENV: z.enum(AppEnv),
@@ -15,4 +13,3 @@ export const serverEnvSchema = z.object({
         .max(65535, 'PORT must be between 1 and 65535.')
 });
 
-export type ServerConfig = ConfigType<typeof serverConfig>;

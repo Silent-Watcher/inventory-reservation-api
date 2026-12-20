@@ -1,0 +1,59 @@
+import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
+import type { IDatabaseDriver, Options } from '@mikro-orm/core';
+import { Migrator } from '@mikro-orm/migrations';
+
+const DATABASE_POOL_CONNECT_TIMEOUT_MS = 5000;
+const DATABASE_STATEMENT_TIMEOUT_MS = 30_000;
+const DATABASE_POOL_IDLE_TIMEOUT_MS = 10_000;
+const DATABASE_POOL_KEEP_ALIVE_INITIAL_DELAY_MS = 10_000;
+export const DATABASE_POOL_MAX_DEFAULT = 10;
+
+export interface MikroOrmSharedOptions {
+    clientUrl: string;
+    poolMax: number;
+    statementTimeoutMs: number;
+}
+
+export function buildMikroOrmOptions<D extends IDatabaseDriver = IDatabaseDriver>({
+    clientUrl,
+    poolMax,
+    statementTimeoutMs,
+}: MikroOrmSharedOptions): Omit<Partial<Options<D>>, 'driver'> {
+    return {
+        driverOptions: {
+            connectionTimeoutMillis: DATABASE_POOL_CONNECT_TIMEOUT_MS,
+            max: poolMax,
+            idleTimeoutMillis: DATABASE_POOL_IDLE_TIMEOUT_MS,
+            statement_timeout: statementTimeoutMs,
+            keepAlive: true,
+            keepAliveInitialDelayMillis: DATABASE_POOL_KEEP_ALIVE_INITIAL_DELAY_MS,
+        },
+        metadataProvider: ReflectMetadataProvider,
+        forceUtcTimezone: true,
+        clientUrl,
+        migrations: {
+            path: 'dist/shared/database/migrations',
+            pathTs: 'src/shared/database/migrations',
+        },
+        extensions: [Migrator],
+    };
+}
+
+export const CLI_ENTITY_PATHS: { entities: string[]; entitiesTs: string[] } = {
+    entities: ['dist/modules/*/entities/*.entity.js'],
+    entitiesTs: ['src/modules/*/entities/*.entity.ts'],
+};
+
+export function buildRuntimeMikroOrmOptions(
+    clientUrl: string,
+    poolMax: number = DATABASE_POOL_MAX_DEFAULT,
+): Omit<Partial<Options>, 'driver'> & { autoLoadEntities: true } {
+    return {
+        ...buildMikroOrmOptions({
+            clientUrl,
+            poolMax,
+            statementTimeoutMs: DATABASE_STATEMENT_TIMEOUT_MS,
+        }),
+        autoLoadEntities: true,
+    };
+}
