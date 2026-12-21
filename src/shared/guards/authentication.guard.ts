@@ -28,12 +28,10 @@ export class AuthenticationGuard implements CanActivate {
             context.switchToHttp().getRequest<AuthenticatedRequest>();
 
         const authorization = request.headers.authorization;
-        console.log('authorization: ', authorization);
 
         const match = authorization?.match(
             /^Bearer ([A-Za-z0-9._~-]+)$/
         );
-        console.log('match: ', match);
 
         if (!match) {
             throw new UnauthorizedException({
@@ -46,8 +44,6 @@ export class AuthenticationGuard implements CanActivate {
         const apiTokenHash = createHash('sha256')
             .update(match[1])
             .digest('hex');
-            
-        console.log('apiTokenHash: ', apiTokenHash);
 
         const user = await this.em.findOne(User, {
             apiTokenHash

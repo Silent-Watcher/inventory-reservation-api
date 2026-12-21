@@ -10,7 +10,5 @@ async function bootstrap() {
 
     const app = await NestFactory.create(AppModule);
     await app.listen(port, host);
-    console.log('host: ', host);
-    console.log('port: ', port);
 }
 await bootstrap();
