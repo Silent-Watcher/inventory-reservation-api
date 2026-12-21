@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createReservationSchema = z.strictObject({
-    productId: z.uuid('Invalid product ID'),
+    productId: z.string('Invalid product ID'),
     warehouseId: z.uuid('Invalid warehouse ID'),
 
     quantity: z
